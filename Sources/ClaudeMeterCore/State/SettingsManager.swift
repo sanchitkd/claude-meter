@@ -46,6 +46,11 @@ public final class SettingsManager: ObservableObject {
     @Published public var pillDisplayID: Int {
         didSet { defaults.set(pillDisplayID, forKey: Keys.pillDisplayID) }
     }
+    /// Where the pill was dragged to: display ID → centre, as a fraction of the screen width.
+    /// A display with no entry uses the default spot beside the notch.
+    @Published public var pillPositions: [String: Double] {
+        didSet { defaults.set(pillPositions, forKey: Keys.pillPositions) }
+    }
     /// What the pill's W figure reads. Defaults to `.allModels` — the v1.2.0 behaviour — so an
     /// upgrade never silently changes the number somebody has been reading for two months.
     @Published public var weeklyPillMode: PillWeeklyMode {
@@ -77,6 +82,7 @@ public final class SettingsManager: ObservableObject {
         let savedMode = defaults.string(forKey: Keys.pillScreenMode)
         self.pillScreenMode = savedMode.flatMap(PillScreenMode.init(rawValue:)) ?? .builtIn
         self.pillDisplayID = defaults.integer(forKey: Keys.pillDisplayID)
+        self.pillPositions = defaults.dictionary(forKey: Keys.pillPositions) as? [String: Double] ?? [:]
         let savedWeekly = defaults.string(forKey: Keys.weeklyPillMode)
         self.weeklyPillMode = savedWeekly.flatMap(PillWeeklyMode.init(rawValue:)) ?? .allModels
     }
@@ -117,6 +123,7 @@ public final class SettingsManager: ObservableObject {
         static let colorPalette = "colorPalette"
         static let pillScreenMode = "pillScreenMode"
         static let pillDisplayID = "pillDisplayID"
+        static let pillPositions = "pillPositions"
         static let weeklyPillMode = "weeklyPillMode"
     }
 }

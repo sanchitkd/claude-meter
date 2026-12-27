@@ -39,12 +39,18 @@ public final class ClaudeIslandAppDelegate: NSObject, NSApplicationDelegate {
             settingsWindowController?.show()
         }
 
+        let presentation = IslandPresentation()
         let islandView = IslandView(
             stateManager: stateManager,
             settings: settings,
-            actions: actions
+            actions: actions,
+            presentation: presentation
         )
-        let panelController = IslandPanelController(rootView: islandView, settings: settings)
+        let panelController = IslandPanelController(
+            rootView: islandView,
+            settings: settings,
+            presentation: presentation
+        )
         let menuBarController = MenuBarController(settings: settings, actions: actions)
         let appearanceController = AppearanceController(settings: settings)
 

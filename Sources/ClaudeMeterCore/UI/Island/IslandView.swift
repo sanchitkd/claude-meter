@@ -5,22 +5,38 @@ public struct IslandView: View {
     @ObservedObject private var stateManager: UsageStateManager
     @ObservedObject private var settings: SettingsManager
     @ObservedObject private var actions: AppActions
+    @ObservedObject private var presentation: IslandPresentation
 
-    @State private var isHovered = false
     @State private var shakeTrigger: CGFloat = 0
 
     public init(
         stateManager: UsageStateManager,
         settings: SettingsManager,
-        actions: AppActions
+        actions: AppActions,
+        presentation: IslandPresentation
     ) {
         self.stateManager = stateManager
         self.settings = settings
         self.actions = actions
+        self.presentation = presentation
     }
 
+    /// Pins the pill to the top of the window. The offset is read from the window's own width
+    /// so that it changes in the same layout pass as a resize, and the pill never flickers.
     public var body: some View {
-        let expanded = isHovered
+        GeometryReader { window in
+            let cardSized = window.size.width > PillGeometry.pillWindow.width
+            island
+                .offset(x: cardSized && !presentation.isExpanded ? presentation.pillOffset : 0)
+                .padding(.top, PillGeometry.topInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private var island: some View {
+        let expanded = presentation.isExpanded
         let reading = weeklyReading
         let maxUsage = currentMaxUsage
         let pulseActive = maxUsage >= 85
@@ -51,7 +67,10 @@ public struct IslandView: View {
                 .transition(.scale(scale: 0.94).combined(with: .opacity))
             }
         }
-        .frame(width: expanded ? 520 : 128, height: expanded ? 186 : 26)
+        .frame(
+            width: expanded ? PillGeometry.card.width : PillGeometry.pill.width,
+            height: expanded ? PillGeometry.card.height : PillGeometry.pill.height
+        )
         .background {
             VisualEffectBlur(material: .hudWindow)
                 .clipShape(RoundedRectangle(cornerRadius: expanded ? 30 : 13, style: .continuous))
@@ -66,7 +85,9 @@ public struct IslandView: View {
             RoundedRectangle(cornerRadius: expanded ? 30 : 13, style: .continuous)
                 .stroke(.white.opacity(expanded ? 0.18 : 0), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.38), radius: expanded ? 22 : 12, y: expanded ? 12 : 6)
+        // Card only. The pill's window is kept tight so it does not swallow clicks meant for the
+        // menus beside it, which leaves no room for a shadow.
+        .shadow(color: .black.opacity(expanded ? 0.38 : 0), radius: 22, y: 12)
         .modifier(
             PulseOverlay(
                 active: pulseActive,
@@ -84,9 +105,7 @@ public struct IslandView: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: expanded ? 30 : 22, style: .continuous))
         .onHover { hovering in
-            withOptionalAnimation {
-                isHovered = hovering
-            }
+            presentation.onHover?(hovering)
             if hovering {
                 let age = stateManager.now.timeIntervalSince(stateManager.snapshot.capturedAt)
                 if age > 60 { actions.refresh() }
@@ -109,10 +128,6 @@ public struct IslandView: View {
                 shakeTrigger += 1
             }
         }
-        .animation(
-            settings.animationsEnabled ? .spring(response: 0.34, dampingFraction: 0.82) : nil,
-            value: isHovered
-        )
         .animation(
             settings.animationsEnabled ? .easeInOut(duration: 0.45) : nil,
             value: stateManager.snapshot.session?.usagePercentage
@@ -138,14 +153,6 @@ public struct IslandView: View {
         let session = stateManager.snapshot.session?.usagePercentage ?? 0
         let weekly = weeklyReading.percent ?? 0
         return max(session, weekly)
-    }
-
-    private func withOptionalAnimation(_ changes: @escaping () -> Void) {
-        if settings.animationsEnabled {
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.82), changes)
-        } else {
-            changes()
-        }
     }
 }
 

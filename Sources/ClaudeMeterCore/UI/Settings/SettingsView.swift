@@ -57,6 +57,14 @@ public struct SettingsView: View {
                         }
                     }
                 }
+                HStack {
+                    Text("Drag the pill along the menu bar to move it.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Reset Position") { settings.pillPositions = [:] }
+                        .disabled(settings.pillPositions.isEmpty)
+                }
             }
             // The per-model caps have been in the hover card since v1.2.0, so this is a
             // glanceability choice, not new information. It is a picker rather than a default

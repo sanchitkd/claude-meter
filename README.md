@@ -58,7 +58,7 @@ cd claude-meter
 ./scripts/build-app.sh
 open .build/release/ClaudeMeter.app
 ```
-Needs the Swift 6 toolchain (Xcode 16+) and macOS 14+.
+Needs the Swift 6 toolchain (Xcode 16+) and macOS 14+. With only the Command Line Tools, a macOS 26 or older SDK must also be installed: from macOS 27, SwiftUI needs full Xcode. The script picks the older SDK for you.
 
 ## First run & sign-in
 
@@ -73,6 +73,7 @@ Once you're in, the window closes automatically and the pill fills with your usa
 
 - **Pill** (menu bar): `S 42%  W 13%` — color shows how close to the limit you are.
 - **Hover** -> detail card (and an instant refresh if the data is stale).
+- **Drag** the pill -> move it along the menu bar. Each display remembers its own spot; Preferences has a reset.
 - **Right-click** the pill or menu-bar icon -> Sign in - Refresh - Open Claude - Open Usage Page - Open Logs - Preferences - Quit.
 - **Gear** (top-right of the card) -> Preferences.
 

@@ -4,6 +4,22 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 VERSION="1.3.0"          # W6.4 — single source of truth. Must match the git tag: git tag v$VERSION
 BUILD="2"
+
+# From the macOS 27 SDK, SwiftUI's @State is a macro whose plugin ships only with full Xcode.
+# With just the Command Line Tools the build fails ("SwiftUIMacros not found"), so fall back
+# to the newest installed SDK that still has the plain property wrapper.
+DEV_DIR="$(xcode-select -p)"
+if [ -z "${SDKROOT:-}" ] && [[ "$DEV_DIR" == *CommandLineTools* ]] \
+   && [ ! -e "$DEV_DIR/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib" ] \
+   && [ "$(xcrun --sdk macosx --show-sdk-version | cut -d. -f1)" -ge 27 ]; then
+  OLD_SDK="$(ls -d "$DEV_DIR"/SDKs/MacOSX*.sdk | grep -E '/MacOSX(1[4-9]|2[0-6])\.[0-9]+\.sdk$' | sort -V | tail -1 || true)"
+  if [ -z "$OLD_SDK" ]; then
+    echo "FATAL: no SDK older than macOS 27 is installed. Install full Xcode to build." >&2
+    exit 1
+  fi
+  export SDKROOT="$OLD_SDK"
+  echo "Building against $(basename "$OLD_SDK"): the default SDK needs full Xcode."
+fi
 swift build -c release
 APP_DIR="$ROOT_DIR/.build/release/ClaudeMeter.app"
 CONTENTS_DIR="$APP_DIR/Contents"; MACOS_DIR="$CONTENTS_DIR/MacOS"; RESOURCES_DIR="$CONTENTS_DIR/Resources"; PLIST="$CONTENTS_DIR/Info.plist"
