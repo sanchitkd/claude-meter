@@ -74,8 +74,11 @@ public final class IslandPanelController {
         case .underMouse: return mouseScreen() ?? NSScreen.main ?? NSScreen.screens.first
         case .specific:
             let wanted = CGDirectDisplayID(settings.pillDisplayID)
+            // Not connected (or never chosen): the primary display, never the mouse. Reposition
+            // only runs at launch and on display changes, so a mouse fallback parks the pill
+            // wherever the cursor happened to be at that instant.
             return NSScreen.screens.first(where: { displayID(of: $0) == wanted })
-                ?? mouseScreen() ?? NSScreen.main ?? NSScreen.screens.first
+                ?? NSScreen.screens.first
         }
     }
     private func mouseScreen() -> NSScreen? {

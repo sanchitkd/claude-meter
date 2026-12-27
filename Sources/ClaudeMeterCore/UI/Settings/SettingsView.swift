@@ -43,10 +43,17 @@ public struct SettingsView: View {
                         Text(mode.displayName).tag(mode)
                     }
                 }
+                .onChange(of: settings.pillScreenMode, initial: true) { seedDisplayIfUnset() }
                 if settings.pillScreenMode == .specific {
+                    let displays = connectedDisplays()
                     Picker("Display", selection: $settings.pillDisplayID) {
-                        ForEach(connectedDisplays(), id: \.id) { display in
+                        ForEach(displays, id: \.id) { display in
                             Text(display.name).tag(display.id)
+                        }
+                        // An unplugged choice keeps its row, so the picker is never blank and
+                        // the pill goes back to that display when it is reconnected.
+                        if !displays.contains(where: { $0.id == settings.pillDisplayID }) {
+                            Text("Not connected").tag(settings.pillDisplayID)
                         }
                     }
                 }
@@ -131,6 +138,14 @@ public struct SettingsView: View {
         if delay > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { update() }
         } else { update() }
+    }
+    /// 0 is `kCGNullDirectDisplay`: "Specific display" is on but nothing was ever chosen.
+    /// Seeds the primary display, the same one IslandPanelController falls back to. A non-zero
+    /// ID that is merely unplugged is left alone.
+    private func seedDisplayIfUnset() {
+        guard settings.pillScreenMode == .specific, settings.pillDisplayID == 0,
+              let first = connectedDisplays().first else { return }
+        settings.pillDisplayID = first.id
     }
     private func connectedDisplays() -> [(id: Int, name: String)] {
         NSScreen.screens.compactMap { screen in
